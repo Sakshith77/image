@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Visual Image Gallery</title>
     <style>
-        /* Modern Grid Theme perfect for big TV screens */
         body {
             font-family: monospace;
             background-color: #0f172a;
@@ -19,8 +18,6 @@
             margin-bottom: 20px;
             letter-spacing: 2px;
         }
-        
-        /* Grid layout for comfortable TV remote control browsing */
         .gallery-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -50,8 +47,6 @@
             height: 100%;
             object-fit: cover;
         }
-
-        /* Immersive Full Screen Lightbox Overlay */
         .lightbox {
             display: none;
             position: fixed;
@@ -65,12 +60,8 @@
             align-items: center;
             z-index: 1000;
         }
-        .lightbox.hide-cursor {
-            cursor: none !important;
-        }
-        .lightbox.hide-cursor img {
-            cursor: none !important;
-        }
+        .lightbox.hide-cursor { cursor: none !important; }
+        .lightbox.hide-cursor img { cursor: none !important; }
         .lightbox.hide-cursor .action-bar {
             opacity: 0;
             pointer-events: none;
@@ -90,10 +81,7 @@
             object-fit: contain;
             transform-origin: center center;
             transition: transform 0.1s ease-out;
-            cursor: grab;
         }
-
-        /* Action Buttons */
         .action-bar {
             position: absolute;
             top: 20px;
@@ -113,20 +101,14 @@
             border-radius: 4px;
             text-decoration: none;
         }
-        .action-btn:hover {
-            background: #fff;
-            color: #000;
-        }
+        .action-btn:hover { background: #fff; color: #000; }
     </style>
 </head>
 <body>
 
     <h1>MY GALLERY</h1>
-
-    <!-- Grid Container where thumbnails load -->
     <div class="gallery-grid" id="gallery-grid"></div>
 
-    <!-- Full-screen picture viewer box -->
     <div class="lightbox" id="lightbox">
         <div class="action-bar" id="action-bar">
             <a id="download-btn" class="action-btn" download="image.jpg">💾 Download</a>
@@ -138,10 +120,10 @@
     </div>
 
     <script>
-        // 🛠️ CONFIGURATION SETUP:
-        const totalImages = 50;         // Set this to how many images you have total
-        const fileExtension = ".jpg";   // Set to your image format (.jpg, .png, etc.)
-        const folderName = "images";    // The name of your folder sitting side-by-side
+        const totalImages = 60; // Max count check limit
+        const folderName = "images";
+        // All possible extension combinations to check
+        const extensions = [".jpg", ".JPG", ".jpeg", ".JPEG", ".png", ".PNG", ".webp"];
 
         const galleryGrid = document.getElementById('gallery-grid');
         const lightbox = document.getElementById('lightbox');
@@ -152,33 +134,44 @@
         let currentIndex = -1;
         let mouseTimer = null;
 
-        // Automatically build grid URLs sequentially (images/1.jpg, images/2.jpg...)
+        // Smart image extension prober loop
         for (let i = 1; i <= totalImages; i++) {
-            const imageSrc = `${folderName}/${i}${fileExtension}`;
-            loadedImages.push(imageSrc);
-
             const item = document.createElement('div');
             item.className = 'gallery-item';
-            item.tabIndex = 0; // Allows TV Remote control focus highlighting
-            
+            item.style.display = 'none'; // Hidden until a real format matches
+
             const img = document.createElement('img');
-            img.src = imageSrc;
-            img.loading = "lazy"; // Smooth loading performance
-            
-            // If an image doesn't exist, hide the box automatically
-            img.onerror = () => { item.style.display = 'none'; };
-
+            img.loading = "lazy";
             item.appendChild(img);
-            
-            // Click/Select handlers
-            const openHandler = () => openImage(i - 1);
-            item.onclick = openHandler;
-            item.onkeydown = (e) => { if (e.key === 'Enter') openHandler(); };
-
             galleryGrid.appendChild(item);
+
+            let extIndex = 0;
+
+            function tryLoadExtension() {
+                if (extIndex >= extensions.length) return; // All file formats failed
+                
+                const currentSrc = `${folderName}/${i}${extensions[extIndex]}`;
+                img.src = currentSrc;
+
+                img.onload = () => {
+                    item.style.display = 'block'; // Make grid card visible
+                    const activeIndex = loadedImages.length;
+                    loadedImages.push(currentSrc);
+                    
+                    item.onclick = () => openImage(activeIndex);
+                    item.onkeydown = (e) => { if (e.key === 'Enter') openImage(activeIndex); };
+                    item.tabIndex = 0;
+                };
+
+                img.onerror = () => {
+                    extIndex++;
+                    tryLoadExtension(); // Cycle to next extension type
+                };
+            }
+
+            tryLoadExtension();
         }
 
-        // Panning system variables
         let scale = 1, translateX = 0, translateY = 0;
         let isDragging = false, startX = 0, startY = 0;
 
@@ -208,7 +201,7 @@
 
             lightboxImg.src = loadedImages[currentIndex];
             downloadBtn.href = loadedImages[currentIndex];
-            downloadBtn.setAttribute('download', `image_${currentIndex + 1}${fileExtension}`);
+            downloadBtn.setAttribute('download', `photo_${currentIndex + 1}.jpg`);
 
             lightbox.style.display = 'flex';
             resetMouseTimer();
@@ -221,7 +214,6 @@
             lightboxImg.src = '';
         }
 
-        // Remote Controls and Keyboard System
         document.addEventListener('keydown', (e) => {
             if (lightbox.style.display !== 'flex') return;
             resetMouseTimer();
