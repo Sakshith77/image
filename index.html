@@ -3,72 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Index of /images</title>
+    <title>Visual Image Gallery</title>
     <style>
-        /* Classic Browser Directory Look - Scaled for TV viewing */
+        /* Modern Grid Theme perfect for big TV screens */
         body {
             font-family: monospace;
-            background-color: #ffffff;
-            color: #000000;
+            background-color: #0f172a;
+            color: #ffffff;
             padding: 2vw;
             margin: 0;
-            font-size: 1.5rem;
+            text-align: center;
         }
         h1 {
-            font-size: 2rem;
-            border-bottom: 2px solid #ccc;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
         }
-        .file-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
+        
+        /* Grid layout for comfortable TV remote control browsing */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
         }
-        .file-item {
-            padding: 8px 0;
-            display: flex;
-            align-items: center;
-        }
-        .file-link {
-            color: #0000ee;
-            text-decoration: underline;
+        .gallery-item {
+            background: #1e293b;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
             cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 3px solid transparent;
         }
-        .file-link:hover {
-            color: red;
+        .gallery-item:hover, .gallery-item:focus {
+            transform: scale(1.05);
+            border-color: #38bdf8;
+            box-shadow: 0 10px 20px rgba(56, 189, 248, 0.3);
+            outline: none;
         }
-        .icon {
-            margin-right: 15px;
-            user-select: none;
-        }
-        .desktop-picker {
-            margin: 20px 0;
-            padding: 15px;
-            background-color: #f4f4f4;
-            border: 2px dashed #999;
-            display: inline-block;
-        }
-        .picker-btn {
-            font-family: monospace;
-            padding: 10px 20px;
-            cursor: pointer;
-            background: #fff;
-            border: 1px solid #777;
-            font-size: 1.3rem;
-        }
-        hr {
-            border: 0;
-            border-top: 2px solid #ccc;
-            margin: 25px 0 10px 0;
-        }
-        address {
-            font-size: 1.1rem;
-            font-style: italic;
-            color: #555;
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
-        /* Immersive Full Screen Overlay */
+        /* Immersive Full Screen Lightbox Overlay */
         .lightbox {
             display: none;
             position: fixed;
@@ -82,8 +65,6 @@
             align-items: center;
             z-index: 1000;
         }
-        
-        /* Auto-hide pointer style */
         .lightbox.hide-cursor {
             cursor: none !important;
         }
@@ -95,7 +76,6 @@
             pointer-events: none;
             transition: opacity 0.5s ease;
         }
-        
         .img-container {
             width: 100%;
             height: 100%;
@@ -104,7 +84,6 @@
             align-items: center;
             user-select: none;
         }
-        
         .lightbox img {
             max-width: 100%;
             max-height: 100%;
@@ -113,10 +92,8 @@
             transition: transform 0.1s ease-out;
             cursor: grab;
         }
-        .lightbox img:active {
-            cursor: grabbing;
-        }
 
+        /* Action Buttons */
         .action-bar {
             position: absolute;
             top: 20px;
@@ -124,8 +101,6 @@
             display: flex;
             gap: 20px;
             z-index: 1010;
-            opacity: 1;
-            transition: opacity 0.3s ease;
         }
         .action-btn {
             background: rgba(255, 255, 255, 0.2);
@@ -137,9 +112,6 @@
             cursor: pointer;
             border-radius: 4px;
             text-decoration: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
         .action-btn:hover {
             background: #fff;
@@ -149,23 +121,12 @@
 </head>
 <body>
 
-    <h1>Index of /images</h1>
+    <h1>MY GALLERY</h1>
 
-    <div id="desktop-zone" class="desktop-picker" style="display: none;">
-        <label for="folder-input" class="picker-btn">📂 Click to select your local images folder</label>
-        <input type="file" id="folder-input" webkitdirectory directory multiple style="display: none;">
-    </div>
+    <!-- Grid Container where thumbnails load -->
+    <div class="gallery-grid" id="gallery-grid"></div>
 
-    <ul class="file-list" id="file-index">
-        <li class="file-item">
-            <span class="icon">📁</span>
-            <span style="color: #555;">Parent Directory</span>
-        </li>
-    </ul>
-
-    <hr>
-    <address id="server-type">Directory Server</address>
-
+    <!-- Full-screen picture viewer box -->
     <div class="lightbox" id="lightbox">
         <div class="action-bar" id="action-bar">
             <a id="download-btn" class="action-btn" download="image.jpg">💾 Download</a>
@@ -177,76 +138,80 @@
     </div>
 
     <script>
-        const fileIndex = document.getElementById('file-index');
+        // 🛠️ CONFIGURATION SETUP:
+        const totalImages = 50;         // Set this to how many images you have total
+        const fileExtension = ".jpg";   // Set to your image format (.jpg, .png, etc.)
+        const folderName = "images";    // The name of your folder sitting side-by-side
+
+        const galleryGrid = document.getElementById('gallery-grid');
         const lightbox = document.getElementById('lightbox');
         const lightboxImg = document.getElementById('lightbox-img');
         const downloadBtn = document.getElementById('download-btn');
-        const desktopZone = document.getElementById('desktop-zone');
-        const folderInput = document.getElementById('folder-input');
-        const serverType = document.getElementById('server-type');
         
-        // Exact hardcoded settings to prevent any browser breakdown:
-        const githubUser = "Sakshith77"; 
-        const githubRepo = "image";
-        const folderName = "images"; 
-        
-        const extensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'];
-        
-        let loadedImages = []; 
+        let loadedImages = [];
         let currentIndex = -1;
         let mouseTimer = null;
 
-        function addFileToList(filename, sourceUrl, indexValue) {
-            const li = document.createElement('li');
-            li.className = 'file-item';
-            li.innerHTML = `<span class="icon">🖼️</span><span class="file-link">${filename}</span>`;
-            li.querySelector('.file-link').onclick = () => openImage(indexValue);
-            fileIndex.appendChild(li);
+        // Automatically build grid URLs sequentially (images/1.jpg, images/2.jpg...)
+        for (let i = 1; i <= totalImages; i++) {
+            const imageSrc = `${folderName}/${i}${fileExtension}`;
+            loadedImages.push(imageSrc);
+
+            const item = document.createElement('div');
+            item.className = 'gallery-item';
+            item.tabIndex = 0; // Allows TV Remote control focus highlighting
+            
+            const img = document.createElement('img');
+            img.src = imageSrc;
+            img.loading = "lazy"; // Smooth loading performance
+            
+            // If an image doesn't exist, hide the box automatically
+            img.onerror = () => { item.style.display = 'none'; };
+
+            item.appendChild(img);
+            
+            // Click/Select handlers
+            const openHandler = () => openImage(i - 1);
+            item.onclick = openHandler;
+            item.onkeydown = (e) => { if (e.key === 'Enter') openHandler(); };
+
+            galleryGrid.appendChild(item);
         }
+
+        // Panning system variables
+        let scale = 1, translateX = 0, translateY = 0;
+        let isDragging = false, startX = 0, startY = 0;
 
         function updateTransform() {
             lightboxImg.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
         }
 
-        let scale = 1;
-        let translateX = 0;
-        let translateY = 0;
-        let isDragging = false;
-        let startX = 0;
-        let startY = 0;
-
-        document.getElementById('img-wrapper').onclick = (e) => {
-            if (e.target === document.getElementById('img-wrapper')) closeImage();
-        };
-
         function resetMouseTimer() {
             lightbox.classList.remove('hide-cursor');
             clearTimeout(mouseTimer);
             if (lightbox.style.display === 'flex') {
-                mouseTimer = setTimeout(() => {
-                    lightbox.classList.add('hide-cursor');
-                }, 2000); 
+                mouseTimer = setTimeout(() => lightbox.classList.add('hide-cursor'), 2000);
             }
         }
 
         lightbox.addEventListener('mousemove', resetMouseTimer);
+        document.getElementById('img-wrapper').onclick = (e) => {
+            if (e.target === document.getElementById('img-wrapper')) closeImage();
+        };
 
         function openImage(index) {
             if (index < 0 || index >= loadedImages.length) return;
             currentIndex = index;
-            const targetSrc = loadedImages[currentIndex];
             
             scale = 1; translateX = 0; translateY = 0;
             updateTransform();
 
-            lightboxImg.src = targetSrc;
-            downloadBtn.href = targetSrc;
-            
-            const filename = targetSrc.split('/').pop().split('?') || "download.jpg";
-            downloadBtn.setAttribute('download', filename);
+            lightboxImg.src = loadedImages[currentIndex];
+            downloadBtn.href = loadedImages[currentIndex];
+            downloadBtn.setAttribute('download', `image_${currentIndex + 1}${fileExtension}`);
 
             lightbox.style.display = 'flex';
-            resetMouseTimer(); 
+            resetMouseTimer();
         }
 
         function closeImage() {
@@ -256,19 +221,15 @@
             lightboxImg.src = '';
         }
 
+        // Remote Controls and Keyboard System
         document.addEventListener('keydown', (e) => {
             if (lightbox.style.display !== 'flex') return;
-            resetMouseTimer(); 
+            resetMouseTimer();
 
-            if ((e.ctrlKey && (e.key === '+' || e.key === '=')) || e.key === '=') {
-                e.preventDefault();
-                scale = Math.min(scale + 0.25, 5);
-                updateTransform();
-            } else if ((e.ctrlKey && e.key === '-') || e.key === '-') {
-                e.preventDefault();
-                scale = Math.max(scale - 0.25, 0.5);
-                if (scale === 1) { translateX = 0; translateY = 0; }
-                updateTransform();
+            if (e.key === '=' || (e.ctrlKey && e.key === '+')) {
+                e.preventDefault(); scale = Math.min(scale + 0.25, 5); updateTransform();
+            } else if (e.key === '-' || (e.ctrlKey && e.key === '-')) {
+                e.preventDefault(); scale = Math.max(scale - 0.25, 0.5); updateTransform();
             } else if (e.key === 'ArrowRight') {
                 openImage((currentIndex + 1) % loadedImages.length);
             } else if (e.key === 'ArrowLeft') {
@@ -277,60 +238,6 @@
                 closeImage();
             }
         });
-
-        lightboxImg.addEventListener('mousedown', (e) => {
-            if (scale <= 1) return;
-            isDragging = true;
-            startX = e.clientX - translateX;
-            startY = e.clientY - translateY;
-            e.preventDefault();
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            translateX = e.clientX - startX;
-            translateY = e.clientY - startY;
-            updateTransform();
-        });
-
-        window.addEventListener('mouseup', () => { isDragging = false; });
-
-        if (window.location.hostname.includes("github.io")) {
-            serverType.textContent = "GitHub Pages Directory Server";
-            const apiUrl = `https://github.com{githubUser}/${githubRepo}/contents/${folderName}`;
-
-            fetch(apiUrl)
-                .then(res => res.json())
-                .then(files => {
-                    let idx = 0;
-                    files.forEach(file => {
-                        const isImg = extensions.some(ext => file.name.toLowerCase().endsWith(ext));
-if (isImg && file.type === "file") {
-const relativePath = ${folderName}/${file.name};
-loadedImages.push(relativePath);
-addFileToList(file.name, relativePath, idx);
-idx++;
-}
-});
-}).catch(() => { serverType.textContent = "Error mapping files via GitHub API."; });
-} else {
-serverType.textContent = "Local Desktop Environment";
-desktopZone.style.display = "inline-block";
-folderInput.addEventListener('change', (e) => {
-const files = Array.from(e.target.files);
-desktopZone.style.display = "none";
-let idx = 0;
-files.forEach(file => {
-const isImg = extensions.some(ext => file.name.toLowerCase().endsWith(ext));
-if (isImg) {
-const objectUrl = URL.createObjectURL(file);
-loadedImages.push(objectUrl);
-addFileToList(file.name, objectUrl, idx);
-idx++;
-}
-});
-});
-}
-</script>
+    </script>
 </body>
 </html>
