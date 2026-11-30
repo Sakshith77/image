@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Visual Image Gallery</title>
     <style>
+        /* Modern Grid Theme perfect for big TV screens */
         body {
             font-family: monospace;
             background-color: #0f172a;
@@ -18,6 +19,8 @@
             margin-bottom: 20px;
             letter-spacing: 2px;
         }
+        
+        /* Grid layout for comfortable TV remote control browsing */
         .gallery-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -47,6 +50,8 @@
             height: 100%;
             object-fit: cover;
         }
+
+        /* Immersive Full Screen Lightbox Overlay */
         .lightbox {
             display: none;
             position: fixed;
@@ -60,8 +65,12 @@
             align-items: center;
             z-index: 1000;
         }
-        .lightbox.hide-cursor { cursor: none !important; }
-        .lightbox.hide-cursor img { cursor: none !important; }
+        .lightbox.hide-cursor {
+            cursor: none !important;
+        }
+        .lightbox.hide-cursor img {
+            cursor: none !important;
+        }
         .lightbox.hide-cursor .action-bar {
             opacity: 0;
             pointer-events: none;
@@ -81,7 +90,10 @@
             object-fit: contain;
             transform-origin: center center;
             transition: transform 0.1s ease-out;
+            cursor: grab;
         }
+
+        /* Action Buttons */
         .action-bar {
             position: absolute;
             top: 20px;
@@ -101,12 +113,16 @@
             border-radius: 4px;
             text-decoration: none;
         }
-        .action-btn:hover { background: #fff; color: #000; }
+        .action-btn:hover {
+            background: #fff;
+            color: #000;
+        }
     </style>
 </head>
 <body>
 
-    <h1>MY GALLERY</h1>
+    <h1>DEVOTIONAL GALLERY</h1>
+
     <div class="gallery-grid" id="gallery-grid"></div>
 
     <div class="lightbox" id="lightbox">
@@ -120,9 +136,8 @@
     </div>
 
     <script>
-        const totalImages = 60; // Max count check limit
+        const totalImages = 226; // Set to match your total image count
         const folderName = "images";
-        // All possible extension combinations to check
         const extensions = [".jpg", ".JPG", ".jpeg", ".JPEG", ".png", ".PNG", ".webp"];
 
         const galleryGrid = document.getElementById('gallery-grid');
@@ -134,11 +149,11 @@
         let currentIndex = -1;
         let mouseTimer = null;
 
-        // Smart image extension prober loop
+        // Loop over the numbered sequence
         for (let i = 1; i <= totalImages; i++) {
             const item = document.createElement('div');
             item.className = 'gallery-item';
-            item.style.display = 'none'; // Hidden until a real format matches
+            item.style.display = 'none'; 
 
             const img = document.createElement('img');
             img.loading = "lazy";
@@ -148,13 +163,13 @@
             let extIndex = 0;
 
             function tryLoadExtension() {
-                if (extIndex >= extensions.length) return; // All file formats failed
+                if (extIndex >= extensions.length) return; 
                 
                 const currentSrc = `${folderName}/${i}${extensions[extIndex]}`;
                 img.src = currentSrc;
 
                 img.onload = () => {
-                    item.style.display = 'block'; // Make grid card visible
+                    item.style.display = 'block'; 
                     const activeIndex = loadedImages.length;
                     loadedImages.push(currentSrc);
                     
@@ -165,7 +180,7 @@
 
                 img.onerror = () => {
                     extIndex++;
-                    tryLoadExtension(); // Cycle to next extension type
+                    tryLoadExtension(); 
                 };
             }
 
@@ -201,7 +216,7 @@
 
             lightboxImg.src = loadedImages[currentIndex];
             downloadBtn.href = loadedImages[currentIndex];
-            downloadBtn.setAttribute('download', `photo_${currentIndex + 1}.jpg`);
+            downloadBtn.setAttribute('download', `image_${currentIndex + 1}.jpg`);
 
             lightbox.style.display = 'flex';
             resetMouseTimer();
