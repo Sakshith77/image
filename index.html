@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Index of /</title>
+    <title>Index of /images</title>
     <style>
         /* Classic Browser Directory Look - Scaled for TV viewing */
         body {
@@ -83,6 +83,19 @@
             z-index: 1000;
         }
         
+        /* Auto-hide pointer style */
+        .lightbox.hide-cursor {
+            cursor: none !important;
+        }
+        .lightbox.hide-cursor img {
+            cursor: none !important;
+        }
+        .lightbox.hide-cursor .action-bar {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
         .img-container {
             width: 100%;
             height: 100%;
@@ -111,6 +124,8 @@
             display: flex;
             gap: 20px;
             z-index: 1010;
+            opacity: 1;
+            transition: opacity 0.3s ease;
         }
         .action-btn {
             background: rgba(255, 255, 255, 0.2);
@@ -134,10 +149,10 @@
 </head>
 <body>
 
-    <h1>Index of /</h1>
+    <h1>Index of /images</h1>
 
     <div id="desktop-zone" class="desktop-picker" style="display: none;">
-        <label for="folder-input" class="picker-btn">📂 Click to select your local folder</label>
+        <label for="folder-input" class="picker-btn">📂 Click to select your local images folder</label>
         <input type="file" id="folder-input" webkitdirectory directory multiple style="display: none;">
     </div>
 
@@ -152,7 +167,7 @@
     <address id="server-type">Directory Server</address>
 
     <div class="lightbox" id="lightbox">
-        <div class="action-bar">
+        <div class="action-bar" id="action-bar">
             <a id="download-btn" class="action-btn" download="image.jpg">💾 Download</a>
             <button class="action-btn" onclick="closeImage()">❌ Close</button>
         </div>
@@ -170,10 +185,12 @@
         const folderInput = document.getElementById('folder-input');
         const serverType = document.getElementById('server-type');
         
+        const folderName = "images"; // Folder name targeted here
         const extensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'];
         
         let loadedImages = []; 
         let currentIndex = -1;
+        let mouseTimer = null;
 
         function addFileToList(filename, sourceUrl, indexValue) {
             const li = document.createElement('li');
@@ -198,6 +215,18 @@
             if (e.target === document.getElementById('img-wrapper')) closeImage();
         };
 
+        function resetMouseTimer() {
+            lightbox.classList.remove('hide-cursor');
+            clearTimeout(mouseTimer);
+            if (lightbox.style.display === 'flex') {
+                mouseTimer = setTimeout(() => {
+                    lightbox.classList.add('hide-cursor');
+                }, 2000); 
+            }
+        }
+
+        lightbox.addEventListener('mousemove', resetMouseTimer);
+
         function openImage(index) {
             if (index < 0 || index >= loadedImages.length) return;
             currentIndex = index;
@@ -213,15 +242,19 @@
             downloadBtn.setAttribute('download', filename);
 
             lightbox.style.display = 'flex';
+            resetMouseTimer(); 
         }
 
         function closeImage() {
             lightbox.style.display = 'none';
+            lightbox.classList.remove('hide-cursor');
+            clearTimeout(mouseTimer);
             lightboxImg.src = '';
         }
 
         document.addEventListener('keydown', (e) => {
             if (lightbox.style.display !== 'flex') return;
+            resetMouseTimer(); 
 
             if ((e.ctrlKey && (e.key === '+' || e.key === '=')) || e.key === '=') {
                 e.preventDefault();
@@ -261,45 +294,45 @@
         if (window.location.hostname.includes("github.io")) {
             serverType.textContent = "GitHub Pages Directory Server";
             const pathSegments = window.location.pathname.split('/').filter(s => s.length > 0);
-            const githubUser = window.location.hostname.split('.')[0];
-            const githubRepo = pathSegments[0];
+            const githubUser = window.location.hostname.split('.');
+            const githubRepo = pathSegments;
             
-            // Fetch root file structure directly from GitHub
-            const apiUrl = `https://github.com{githubUser}/${githubRepo}/contents/`;
-
-            fetch(apiUrl)
-                .then(res => res.json())
-                .then(files => {
-                    let idx = 0;
-                    files.forEach(file => {
-                        const isImg = extensions.some(ext => file.name.toLowerCase().endsWith(ext));
-                        if (isImg && file.type === "file") {
-                            // Point directly to root path
-                            const relativePath = file.name;
-                            loadedImages.push(relativePath);
-                            addFileToList(file.name, relativePath, idx);
-                            idx++;
-                        }
-                    });
-                }).catch(() => { serverType.textContent = "Error mapping files via GitHub API."; });
-        } else {
-            serverType.textContent = "Local Desktop Environment";
-            desktopZone.style.display = "inline-block";
-            folderInput.addEventListener('change', (e) => {
-                const files = Array.from(e.target.files);
-                desktopZone.style.display = "none"; 
-                let idx = 0;
-                files.forEach(file => {
-                    const isImg = extensions.some(ext => file.name.toLowerCase().endsWith(ext));
-                    if (isImg) {
-                        const objectUrl = URL.createObjectURL(file);
-                        loadedImages.push(objectUrl);
-                        addFileToList(file.name, objectUrl, idx);
-                        idx++;
-                    }
-                });
-            });
-        }
-    </script>
+            // Reconstructed path to accurately target the /images folder contents
+            const innerPath = pathSegments.slice(1).join('/');
+            const apiPath = innerPath ? `${innerPath}/${folderName}` : folderName;
+const apiUrl = https://github.com{githubUser}/${githubRepo}/contents/${apiPath};
+fetch(apiUrl)
+.then(res => res.json())
+.then(files => {
+let idx = 0;
+files.forEach(file => {
+const isImg = extensions.some(ext => file.name.toLowerCase().endsWith(ext));
+if (isImg && file.type === "file") {
+const relativePath = ${folderName}/${file.name};
+loadedImages.push(relativePath);
+addFileToList(file.name, relativePath, idx);
+idx++;
+}
+});
+}).catch(() => { serverType.textContent = "Error mapping files via GitHub API."; });
+} else {
+serverType.textContent = "Local Desktop Environment";
+desktopZone.style.display = "inline-block";
+folderInput.addEventListener('change', (e) => {
+const files = Array.from(e.target.files);
+desktopZone.style.display = "none";
+let idx = 0;
+files.forEach(file => {
+const isImg = extensions.some(ext => file.name.toLowerCase().endsWith(ext));
+if (isImg) {
+const objectUrl = URL.createObjectURL(file);
+loadedImages.push(objectUrl);
+addFileToList(file.name, objectUrl, idx);
+idx++;
+}
+});
+});
+}
+</script>
 </body>
 </html>
