@@ -1,235 +1,169 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visual Image Gallery</title>
-    <style>
-        body {
-            font-family: monospace;
-            background-color: #0f172a;
-            color: #ffffff;
-            padding: 2vw;
-            margin: 0;
-            text-align: center;
-        }
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 20px;
-            letter-spacing: 2px;
-        }
-        .gallery-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 20px;
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .gallery-item {
-            background: #1e293b;
-            border-radius: 12px;
-            overflow: hidden;
-            aspect-ratio: 4 / 3;
-            cursor: pointer;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            border: 3px solid transparent;
-        }
-        .gallery-item:hover, .gallery-item:focus {
-            transform: scale(1.05);
-            border-color: #38bdf8;
-            box-shadow: 0 10px 20px rgba(56, 189, 248, 0.3);
-            outline: none;
-        }
-        .gallery-item img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        .lightbox {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: #000000;
-            overflow: hidden;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .lightbox.hide-cursor { cursor: none !important; }
-        .lightbox.hide-cursor img { cursor: none !important; }
-        .lightbox.hide-cursor .action-bar {
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.5s ease;
-        }
-        .img-container {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            user-select: none;
-        }
-        .lightbox img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-            transform-origin: center center;
-            transition: transform 0.1s ease-out;
-        }
-        .action-bar {
-            position: absolute;
-            top: 20px;
-            right: 30px;
-            display: flex;
-            gap: 20px;
-            z-index: 1010;
-        }
-        .action-btn {
-            background: rgba(255, 255, 255, 0.2);
-            color: #fff;
-            border: 2px solid #fff;
-            padding: 8px 16px;
-            font-family: monospace;
-            font-size: 1.2rem;
-            cursor: pointer;
-            border-radius: 4px;
-            text-decoration: none;
-        }
-        .action-btn:hover { background: #fff; color: #000; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devotional Gallery</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0f172a;color:#fff;font-family:Arial,sans-serif}
+h1{text-align:center;font-size:2rem;margin:16px 0;letter-spacing:2px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;padding:14px;max-width:1600px;margin:0 auto}
+.item{background:#1e293b;aspect-ratio:4/3;border:4px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer}
+.item:focus,.item:hover{border-color:#38bdf8;outline:none}
+.item img{width:100%;height:100%;object-fit:cover;display:block}
+#status{text-align:center;color:#94a3b8;padding:10px}
+#lb{display:none;position:fixed;inset:0;background:#000;overflow:hidden;z-index:10;touch-action:none}
+#lb img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform-origin:center;will-change:transform;user-select:none;-webkit-user-drag:none}
+#bar{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px;background:rgba(0,0,0,.55);z-index:11}
+#bar.off{display:none}
+#lb.nocursor{cursor:none}
+.btn{background:#222;color:#fff;border:2px solid #888;border-radius:6px;padding:8px 14px;font-size:1.1rem;cursor:pointer;text-decoration:none}
+.btn:focus,.btn:hover{border-color:#38bdf8;background:#38bdf8;color:#000;outline:none}
+.btn.on{border-color:#4ade80}
+#count{position:absolute;bottom:8px;right:12px;color:#aaa;font-size:1rem;z-index:11}
+</style>
 </head>
 <body>
+<h1>DEVOTIONAL GALLERY</h1>
+<div id="grid"></div>
+<div id="status">Loading…</div>
 
-    <h1>DEVOTIONAL GALLERY</h1>
-    <div class="gallery-grid" id="gallery-grid"></div>
+<div id="lb">
+  <div id="bar">
+    <button class="btn" id="bPrev">◀ Prev</button>
+    <button class="btn" id="bNext">Next ▶</button>
+    <button class="btn" id="bRot">⟳ Rotate</button>
+    <button class="btn" id="bAuto">Auto-rotate: ON</button>
+    <button class="btn" id="bZin">＋ Zoom</button>
+    <button class="btn" id="bZout">－ Zoom</button>
+    <button class="btn" id="bFit">Fit</button>
+    <a class="btn" id="bDl" download>Save</a>
+    <button class="btn" id="bClose">✕ Close</button>
+  </div>
+  <img id="pic" alt="">
+  <div id="count"></div>
+</div>
 
-    <div class="lightbox" id="lightbox">
-        <div class="action-bar" id="action-bar">
-            <a id="download-btn" class="action-btn" download="image.jpg">💾 Download</a>
-            <button class="action-btn" onclick="closeImage()">❌ Close</button>
-        </div>
-        <div class="img-container" id="img-wrapper">
-            <img id="lightbox-img" src="" alt="Full Screen view" draggable="false">
-        </div>
-    </div>
+<script>
+(function(){
+var FOLDER="images", MAX=500, STOP_AFTER=8;
+var EXTS=[".jpg",".jpeg",".png",".webp",".JPG",".JPEG",".PNG",".gif"];
 
-    <script>
-        const maxSearchRange = 250; 
-        const folderName = "images";
-        const extensions = [".jpg", ".JPG", ".jpeg", ".JPEG", ".png", ".PNG", ".webp", ".gif"];
+var $=function(i){return document.getElementById(i)};
+var grid=$("grid"), status=$("status"), lb=$("lb"), pic=$("pic"), bar=$("bar");
+var list=[], cur=-1, rot=0, zoom=1, px=0, py=0, auto=true, hideT=null;
+try{auto=localStorage.getItem("autoRot")!=="0"}catch(e){}
 
-        const galleryGrid = document.getElementById('gallery-grid');
-        const lightbox = document.getElementById('lightbox');
-        const lightboxImg = document.getElementById('lightbox-img');
-        const downloadBtn = document.getElementById('download-btn');
-        
-        let loadedImages = [];
-        let currentIndex = -1;
-        let mouseTimer = null;
+/* ---------- scan images/1.jpg, 2.jpg ... one at a time (light on TV) ---------- */
+var n=1, misses=0, lastExt=0;
+function addItem(src){
+  var idx=list.length; list.push(src);
+  var d=document.createElement("div");
+  d.className="item"; d.tabIndex=0;
+  var im=document.createElement("img");
+  im.loading="lazy"; im.decoding="async"; im.src=src;
+  d.appendChild(im);
+  d.onclick=function(){open(idx)};
+  d.onkeydown=function(e){if(e.key==="Enter")open(idx)};
+  grid.appendChild(d);
+  if(idx===0) d.focus();
+}
+function probe(num,k,tried){
+  if(tried>=EXTS.length){ // number not found
+    misses++;
+    if(misses>=STOP_AFTER||num>=MAX) return done();
+    return probe(num+1,lastExt,0);
+  }
+  var e=(k+tried)%EXTS.length, src=FOLDER+"/"+num+EXTS[e], t=new Image();
+  t.onload=function(){misses=0; lastExt=e; t=null; addItem(src); probe(num+1,lastExt,0)};
+  t.onerror=function(){probe(num,k,tried+1)};
+  t.src=src;
+}
+function done(){status.textContent=list.length?list.length+" images":"No images found in /"+FOLDER+" (name them 1.jpg, 2.jpg …)"}
+probe(1,0,0);
 
-        // Self-healing loop: Scans from 1 to 250, ignoring missing files completely
-        for (let i = 1; i <= maxSearchRange; i++) {
-            let extIndex = 0;
-            
-            function scanFile() {
-                if (extIndex >= extensions.length) return; // Move to next number if extensions fail
-                
-                const currentSrc = `${folderName}/${i}${extensions[extIndex]}`;
-                const testImg = new Image();
-                testImg.src = currentSrc;
+/* ---------- viewer ---------- */
+function layout(){
+  var nw=pic.naturalWidth, nh=pic.naturalHeight;
+  if(!nw) return;
+  var sw=(rot%2)?nh:nw, sh=(rot%2)?nw:nh;
+  var fit=Math.min(innerWidth/sw, innerHeight/sh), s=fit*zoom;
+  pic.style.transform="translate(-50%,-50%) translate("+px+"px,"+py+"px) rotate("+(rot*90)+"deg) scale("+s+")";
+}
+function autoRotateFor(){ rot=(auto&&pic.naturalHeight>pic.naturalWidth)?1:0 }
+pic.onload=function(){autoRotateFor();zoom=1;px=py=0;layout()};
 
-                testImg.onload = () => {
-                    // File found! Create grid box
-                    const item = document.createElement('div');
-                    item.className = 'gallery-item';
-                    item.tabIndex = 0;
+function open(i){
+  if(i<0||i>=list.length) return;
+  cur=i; zoom=1; px=py=0; rot=0;
+  pic.style.transform="translate(-50%,-50%) scale(0)";
+  pic.src=list[i];
+  $("bDl").href=list[i];
+  $("count").textContent=(i+1)+" / "+list.length;
+  lb.style.display="block";
+  document.body.style.overflow="hidden";
+  updAuto(); wake();
+}
+function close(){
+  lb.style.display="none"; pic.removeAttribute("src");
+  document.body.style.overflow="";
+  var it=grid.children[cur]; if(it) it.focus();
+  cur=-1;
+}
+function go(d){open((cur+d+list.length)%list.length)}
+function setZoom(z){zoom=Math.max(.5,Math.min(6,z)); if(zoom<=1){px=py=0} layout()}
+function rotate(){rot=(rot+1)%4; px=py=0; layout()}
+function updAuto(){var b=$("bAuto");b.textContent="Auto-rotate: "+(auto?"ON":"OFF");b.className="btn"+(auto?" on":"")}
+function toggleAuto(){auto=!auto;try{localStorage.setItem("autoRot",auto?"1":"0")}catch(e){} updAuto(); autoRotateFor(); px=py=0; layout()}
+function fit(){zoom=1;px=py=0;autoRotateFor();layout()}
 
-                    const img = document.createElement('img');
-                    img.src = currentSrc;
-                    img.loading = "lazy";
-                    item.appendChild(img);
+function wake(){
+  bar.classList.remove("off"); lb.classList.remove("nocursor");
+  clearTimeout(hideT);
+  hideT=setTimeout(function(){
+    if(lb.style.display==="block"){bar.classList.add("off");lb.classList.add("nocursor");
+      if(document.activeElement&&document.activeElement.blur) document.activeElement.blur()}
+  },4000);
+}
 
-                    const activeIndex = loadedImages.length;
-                    loadedImages.push(currentSrc);
-                    
-                    item.onclick = () => openImage(activeIndex);
-                    item.onkeydown = (e) => { if (e.key === 'Enter') openImage(activeIndex); };
-                    
-                    galleryGrid.appendChild(item);
-                };
+$("bPrev").onclick=function(){go(-1)};
+$("bNext").onclick=function(){go(1)};
+$("bRot").onclick=rotate;
+$("bAuto").onclick=toggleAuto;
+$("bZin").onclick=function(){setZoom(zoom+.25)};
+$("bZout").onclick=function(){setZoom(zoom-.25)};
+$("bFit").onclick=fit;
+$("bClose").onclick=close;
+window.addEventListener("resize",layout);
 
-                testImg.onerror = () => {
-                    extIndex++;
-                    scanFile(); // Check next extension
-                };
-            }
-            scanFile();
-        }
+/* keyboard / TV remote */
+document.addEventListener("keydown",function(e){
+  if(lb.style.display!=="block") return;
+  var wasHidden=bar.classList.contains("off");
+  wake();
+  var k=e.key, step=80;
+  if(k==="Escape"||k==="Backspace"||k==="BrowserBack"||k==="XF86Back"){e.preventDefault();close();return}
+  if(k==="ArrowRight"){e.preventDefault(); zoom>1?(px-=step,layout()):go(1)}
+  else if(k==="ArrowLeft"){e.preventDefault(); zoom>1?(px+=step,layout()):go(-1)}
+  else if(k==="ArrowUp"){e.preventDefault(); zoom>1?(py+=step,layout()):setZoom(zoom+.25)}
+  else if(k==="ArrowDown"){e.preventDefault(); zoom>1?(py-=step,layout()):setZoom(zoom-.25)}
+  else if(k==="+"||k==="="||k==="ChannelUp"){e.preventDefault();setZoom(zoom+.25)}
+  else if(k==="-"||k==="_"||k==="ChannelDown"){e.preventDefault();setZoom(zoom-.25)}
+  else if(k==="r"||k==="R"){rotate()}
+  else if(k==="a"||k==="A"){toggleAuto()}
+  else if(k==="f"||k==="F"||k==="0"){fit()}
+  else if(k==="PageDown"){go(1)} else if(k==="PageUp"){go(-1)}
+  else if(k==="Enter"&&document.activeElement===document.body){rotate()}
+});
 
-        let scale = 1, translateX = 0, translateY = 0;
-        let isDragging = false, startX = 0, startY = 0;
-
-        function updateTransform() {
-            lightboxImg.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
-        }
-
-        function resetMouseTimer() {
-            lightbox.classList.remove('hide-cursor');
-            clearTimeout(mouseTimer);
-            if (lightbox.style.display === 'flex') {
-                mouseTimer = setTimeout(() => lightbox.classList.add('hide-cursor'), 2000);
-            }
-        }
-
-        lightbox.addEventListener('mousemove', resetMouseTimer);
-        document.getElementById('img-wrapper').onclick = (e) => {
-            if (e.target === document.getElementById('img-wrapper')) closeImage();
-        };
-
-        function openImage(index) {
-            if (index < 0 || index >= loadedImages.length) return;
-            currentIndex = index;
-            
-            scale = 1; translateX = 0; translateY = 0;
-            updateTransform();
-
-            lightboxImg.src = loadedImages[currentIndex];
-            downloadBtn.href = loadedImages[currentIndex];
-            downloadBtn.setAttribute('download', `photo_${currentIndex + 1}.jpg`);
-
-            lightbox.style.display = 'flex';
-            resetMouseTimer();
-        }
-
-        function closeImage() {
-            lightbox.style.display = 'none';
-            lightbox.classList.remove('hide-cursor');
-            clearTimeout(mouseTimer);
-            lightboxImg.src = '';
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (lightbox.style.display !== 'flex') return;
-            resetMouseTimer();
-
-            if (e.key === '=' || (e.ctrlKey && e.key === '+')) {
-                e.preventDefault(); scale = Math.min(scale + 0.25, 5); updateTransform();
-            } else if (e.key === '-' || (e.ctrlKey && e.key === '-')) {
-                e.preventDefault(); scale = Math.max(scale - 0.25, 0.5); updateTransform();
-            } else if (e.key === 'ArrowRight') {
-                openImage((currentIndex + 1) % loadedImages.length);
-            } else if (e.key === 'ArrowLeft') {
-                openImage((currentIndex - 1 + loadedImages.length) % loadedImages.length);
-            } else if (e.key === 'Escape') {
-                closeImage();
-            }
-        });
-    </script>
+/* mouse / touch: drag to pan, wheel to zoom, tap to show controls */
+var drag=false,sx=0,sy=0;
+lb.addEventListener("pointerdown",function(e){wake();if(e.target.closest("#bar"))return;drag=true;sx=e.clientX-px;sy=e.clientY-py});
+lb.addEventListener("pointermove",function(e){wake();if(drag&&zoom>1){px=e.clientX-sx;py=e.clientY-sy;layout()}});
+lb.addEventListener("pointerup",function(){drag=false});
+lb.addEventListener("wheel",function(e){e.preventDefault();setZoom(zoom+(e.deltaY<0?.25:-.25))},{passive:false});
+})();
+</script>
 </body>
 </html>
