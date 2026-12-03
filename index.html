@@ -47,7 +47,7 @@ h1{text-align:center;font-size:2rem;margin:16px 0;letter-spacing:2px}
 
 <script>
 (function(){
-var FOLDER="images", MAX=500, STOP_AFTER=8;
+var FOLDER="images", MAX=500;
 var EXTS=[".jpg",".jpeg",".png",".webp",".JPG",".JPEG",".PNG",".gif"];
 
 var $=function(i){return document.getElementById(i)};
@@ -55,33 +55,54 @@ var grid=$("grid"), status=$("status"), lb=$("lb"), pic=$("pic"), bar=$("bar");
 var list=[], cur=-1, rot=0, zoom=1, px=0, py=0, auto=true, hideT=null;
 try{auto=localStorage.getItem("autoRot")!=="0"}catch(e){}
 
-/* ---------- scan images/1.jpg, 2.jpg ... one at a time (light on TV) ---------- */
-var n=1, misses=0, lastExt=0;
-function addItem(src){
-  var idx=list.length; list.push(src);
-  var d=document.createElement("div");
-  d.className="item"; d.tabIndex=0;
-  var im=document.createElement("img");
-  im.loading="lazy"; im.decoding="async"; im.src=src;
-  d.appendChild(im);
-  d.onclick=function(){open(idx)};
-  d.onkeydown=function(e){if(e.key==="Enter")open(idx)};
-  grid.appendChild(d);
-  if(idx===0) d.focus();
+/* ---------- load images in small chunks, each image downloaded only once ---------- */
+var CH=12, num=1, busy=false, ended=false, lastExt=0, focused=false;
+var sentinel=document.createElement("div"); sentinel.style.height="1px";
+grid.parentNode.insertBefore(sentinel,status);
+
+function refresh(){
+  list=[]; var it=grid.children;
+  for(var i=0;i<it.length;i++) if(it[i].dataset.src) list.push(it[i].dataset.src);
+  status.textContent=list.length+" images"+(ended?"":" (loading…)");
+  if(!focused&&it.length&&it[0].dataset.src){focused=true;it[0].focus()}
 }
-function probe(num,k,tried){
-  if(tried>=EXTS.length){ // number not found
-    misses++;
-    if(misses>=STOP_AFTER||num>=MAX) return done();
-    return probe(num+1,lastExt,0);
+function loadChunk(){
+  if(busy||ended) return;
+  busy=true;
+  var pending=CH, found=0;
+  function settle(ok){
+    if(ok) found++;
+    if(--pending>0) return;
+    busy=false;
+    if(!found||num>MAX) ended=true;
+    refresh();
+    if(!ended&&sentinel.getBoundingClientRect().top<innerHeight+700) loadChunk();
   }
-  var e=(k+tried)%EXTS.length, src=FOLDER+"/"+num+EXTS[e], t=new Image();
-  t.onload=function(){misses=0; lastExt=e; t=null; addItem(src); probe(num+1,lastExt,0)};
-  t.onerror=function(){probe(num,k,tried+1)};
-  t.src=src;
+  for(var i=0;i<CH;i++) make(num+i,settle);
+  num+=CH;
 }
-function done(){status.textContent=list.length?list.length+" images":"No images found in /"+FOLDER+" (name them 1.jpg, 2.jpg …)"}
-probe(1,0,0);
+function make(n,settle){
+  var d=document.createElement("div"); d.className="item"; d.tabIndex=0;
+  var im=document.createElement("img"); im.decoding="async";
+  var tried=0, k=lastExt;
+  function next(){
+    if(tried>=EXTS.length){d.parentNode&&d.parentNode.removeChild(d);settle(false);return}
+    var e=(k+tried)%EXTS.length; tried++;
+    d._try=FOLDER+"/"+n+EXTS[e]; im.src=d._try;
+  }
+  im.onload=function(){
+    lastExt=(k+tried-1)%EXTS.length; d.dataset.src=d._try; im.onload=im.onerror=null; settle(true);
+  };
+  im.onerror=next;
+  d.onclick=function(){open(list.indexOf(d.dataset.src))};
+  d.onkeydown=function(e){if(e.key==="Enter")open(list.indexOf(d.dataset.src))};
+  d.appendChild(im); grid.appendChild(d);
+  next();
+}
+if("IntersectionObserver" in window){
+  new IntersectionObserver(function(e){if(e[0].isIntersecting)loadChunk()},{rootMargin:"700px"}).observe(sentinel);
+}
+loadChunk();
 
 /* ---------- viewer ---------- */
 function layout(){
